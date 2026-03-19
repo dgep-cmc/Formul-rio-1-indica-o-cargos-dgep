@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Nomeações - CMC</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root { --cmc-blue: #004a8d; }
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', sans-serif; }
+        
+        /* Interface Administrativa */
+        .navbar-cmc { background: white; border-bottom: 4px solid var(--cmc-blue); padding: 10px 0; margin-bottom: 30px; }
+        .logo-img { height: 65px; width: auto; }
+        .card-form { border: none; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); padding: 35px; background: white; }
+        .titulo-sessao { color: var(--cmc-blue); font-weight: 800; text-transform: uppercase; border-left: 5px solid var(--cmc-blue); padding-left: 15px; margin-bottom: 25px; }
+
+        /* Estilo Refinado do PDF */
+        #modeloDocumento { 
+            display: none; 
+            width: 210mm; 
+            background: white;
+            font-family: "Arial", sans-serif; 
+            color: #1a1a1a; 
+        }
+        .pdf-margem-externa {
+            border: 1px solid #000;
+            margin: 10mm;
+            padding: 15mm;
+            min-height: 260mm;
+            position: relative;
+        }
+        
+        /* Identificador de Formulário no canto superior direito */
+        .pdf-form-id {
+            position: absolute;
+            top: 15mm;
+            right: 15mm;
+            font-size: 8pt;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        /* Cabeçalho em Grade */
+        .pdf-header-grid {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            padding-top: 10mm;
+        }
+        .pdf-logo { width: 100px; }
+        .pdf-header-text { text-align: left; border-left: 1px solid #eee; padding-left: 20px; }
+        .pdf-titulo { font-size: 13pt; font-weight: 900; color: #000; text-transform: uppercase; display: block; letter-spacing: 0.5px; }
+        .pdf-subtitulo { font-size: 8pt; color: #666; text-transform: uppercase; margin-top: 2px; display: block; }
+        
+        .texto-justificado { text-align: justify; text-indent: 40px; font-size: 11pt; line-height: 1.8; margin-bottom: 40px; }
+
+        /* Grade de Dados Centralizada */
+        .container-grid {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+        .grid-dados { 
+            width: 95%; 
+            border: 1px solid #e0e0e0;
+        }
+        .grid-item { 
+            padding: 10px 15px; 
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+        }
+        .grid-item:last-child { border-bottom: none; }
+        .label-moderno { font-size: 8pt; color: #000; text-transform: uppercase; font-weight: bold; width: 150px; flex-shrink: 0; }
+        .valor-moderno { font-size: 10.5pt; font-weight: bold; color: #555555; } /* Dados em Cinza */
+
+        .area-assinatura { margin-top: 80px; text-align: center; }
+        .linha-assinatura { border-top: 1.2px solid black; width: 280px; margin: 0 auto 8px auto; }
+        .label-assinatura { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar-cmc">
+    <div class="container d-flex align-items-center justify-content-between">
+        <img src="brasao_cmc.png" alt="Logo CMC" class="logo-img">
+        <h4 class="mb-0 fw-bold">Gestão de Nomeações</h4>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card-form">
+                <h5 class="titulo-sessao">Preenchimento de Dados</h5>
+                
+                <form id="formNomeacao" class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">O(A) Vereador(a)</label>
+                        <input type="text" id="v_vereador" class="form-control" required>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Pessoa Indicada</label>
+                        <input type="text" id="v_nome" class="form-control" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Lotação</label>
+                        <select id="v_lotacao" class="form-select" onchange="filtrarCargos()" required>
+                            <option value="">Carregando...</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Cargo</label>
+                        <select id="v_cargo" class="form-select" onchange="vincularSimbolo()" required>
+                            <option value="">Selecione a lotação</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Símbolo</label>
+                        <input type="text" id="v_simbolo" class="form-control bg-light" readonly>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Data de Nomeação</label>
+                        <input type="date" id="v_data_inicio" class="form-control" required>
+                    </div>
+
+                    <div class="col-12 mt-5 text-end">
+                        <button type="button" onclick="gerarProcesso()" class="btn btn-primary btn-lg px-5">
+                            <i class="bi bi-file-pdf"></i> GERAR FORMULÁRIO
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modeloDocumento">
+    <div class="pdf-margem-externa">
+        <div class="pdf-form-id">Formulário 1</div>
+        
+        <div class="pdf-header-grid">
+            <img src="brasao_cmc.png" class="pdf-logo">
+            <div class="pdf-header-text">
+                <span class="pdf-titulo">Indicação de Nomeação</span>
+                <span class="pdf-subtitulo">Estrutura de Apoio Parlamentar</span>
+            </div>
+        </div>
+
+        <p style="font-weight: bold; margin-bottom: 25px; font-size: 10pt; text-transform: uppercase;">Excelentíssimo Senhor Presidente da Comissão Executiva</p>
+
+        <div class="texto-justificado">
+            O (A) Vereador(a) <span id="p_vereador" style="font-weight: bold; color: #555;"></span> indica a pessoa abaixo identificada, 
+            qualificada conforme dados apontados no Formulário 2 em anexo, para exercer Cargo em Comissão da Estrutura de Apoio à Atividade Político Parlamentar desta Câmara Municipal.
+        </div>
+
+        <div class="container-grid">
+            <div class="grid-dados">
+                <div class="grid-item">
+                    <span class="label-moderno">Nome completo</span>
+                    <span id="p_nome" class="valor-moderno"></span>
+                </div>
+                <div class="grid-item">
+                    <span class="label-moderno">Lotação</span>
+                    <span id="p_lotacao" class="valor-moderno"></span>
+                </div>
+                <div class="grid-item">
+                    <span class="label-moderno">Cargo solicitado</span>
+                    <span id="p_cargo" class="valor-moderno"></span>
+                </div>
+                <div class="grid-item">
+                    <span class="label-moderno">Símbolo</span>
+                    <span id="p_simbolo" class="valor-moderno"></span>
+                </div>
+                <div class="grid-item">
+                    <span class="label-moderno">Vigência</span>
+                    <span id="p_data" class="valor-moderno"></span>
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: right; margin-top: 50px; font-size: 10.5pt;">
+            Curitiba, <span id="p_hoje" style="font-weight: bold; color: #555;"></span>.
+        </div>
+
+        <div class="area-assinatura">
+            <div class="linha-assinatura"></div>
+            <span class="label-assinatura">Assinatura do Vereador</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // LINKS DE INTEGRAÇÃO
+    const URL_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfbQGQlpSRzsc_RJ4BaZ-qjgJvcA6qduKX5EmgKSqVyNTzPcxvLJviA0JF0J3D1zf5Y7D8XZ5GctEc/pub?gid=0&single=true&output=csv'; // Linha 165
+    const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbycp8o_ASHp5EO3DKEuk6F6It8bdybdfQzcWbSEpA6cmpFv9Qa6yWac4ZRUn0tBiJlCxQ/exec'; // Linha 166
+
+    let db_cargos = [];
+
+    async function inicializar() {
+        try {
+            const res = await fetch(URL_CSV);
+            const csv = await res.text();
+            const linhas = csv.split(/\r?\n/).slice(1);
+            
+            db_cargos = linhas.map(l => {
+                const col = l.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                return {
+                    lot: col[0]?.replace(/"/g, '').trim(),
+                    car: col[1]?.replace(/"/g, '').trim(),
+                    sim: col[2]?.replace(/"/g, '').trim()
+                };
+            }).filter(i => i.lot);
+
+            const selectLot = document.getElementById('v_lotacao');
+            const lotacoes = [...new Set(db_cargos.map(i => i.lot))];
+            selectLot.innerHTML = '<option value="">Selecione...</option>';
+            lotacoes.forEach(l => selectLot.innerHTML += `<option value="${l}">${l}</option>`);
+        } catch (e) { console.error("Erro ao carregar dados", e); }
+    }
+
+    function filtrarCargos() {
+        const lot = document.getElementById('v_lotacao').value;
+        const selCar = document.getElementById('v_cargo');
+        selCar.innerHTML = '<option value="">Selecione...</option>';
+        db_cargos.filter(i => i.lot === lot).forEach(i => {
+            selCar.innerHTML += `<option value="${i.car}">${i.car}</option>`;
+        });
+        document.getElementById('v_simbolo').value = "";
+    }
+
+    function vincularSimbolo() {
+        const lot = document.getElementById('v_lotacao').value;
+        const car = document.getElementById('v_cargo').value;
+        const reg = db_cargos.find(i => i.lot === lot && i.car === car);
+        document.getElementById('v_simbolo').value = reg ? reg.sim : "";
+    }
+
+    async function gerarProcesso() {
+        if(!document.getElementById('formNomeacao').checkValidity()) return alert("Preencha todos os campos.");
+
+        document.getElementById('p_vereador').innerText = document.getElementById('v_vereador').value;
+        document.getElementById('p_nome').innerText = document.getElementById('v_nome').value;
+        document.getElementById('p_lotacao').innerText = document.getElementById('v_lotacao').value;
+        document.getElementById('p_cargo').innerText = document.getElementById('v_cargo').value;
+        document.getElementById('p_simbolo').innerText = "CC - " + document.getElementById('v_simbolo').value;
+        
+        const dt = new Date(document.getElementById('v_data_inicio').value);
+        document.getElementById('p_data').innerText = dt.toLocaleDateString('pt-BR', {timeZone: 'UTC'});
+        document.getElementById('p_hoje').innerText = new Date().toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'});
+
+        const doc = document.getElementById('modeloDocumento');
+        doc.style.display = 'block';
+        const opt = { 
+            margin: 0, 
+            filename: `Nomeacao_${document.getElementById('v_nome').value}.pdf`,
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(doc).save().then(async () => {
+            doc.style.display = 'none';
+            const dados = {
+                vereador: document.getElementById('v_vereador').value,
+                nomeado: document.getElementById('v_nome').value,
+                lotacao: document.getElementById('v_lotacao').value,
+                cargo: document.getElementById('v_cargo').value,
+                simbolo: document.getElementById('v_simbolo').value,
+                dataInicio: document.getElementById('v_data_inicio').value
+            };
+            await fetch(URL_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify(dados) });
+            alert("Sucesso! Registro concluído.");
+        });
+    }
+
+    window.onload = inicializar;
+</script>
+</body>
+</html>
